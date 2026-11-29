@@ -3,8 +3,9 @@
 // Reads /input/<id>/image.png (1280x720 RGBA), writes the smallest lossless
 // PNG to /output/<id>/image.png. Node 22, stdlib only.
 // Method: per-image colour-form choice (palette / grey / RGB / RGBA, with
-// tRNS keys), per-row filter choice (0 / minsum / brute-force by real zlib
-// cost), then a custom DEFLATE encoder: length-limited Huffman (package-
+// tRNS keys), per-row filter choice (0 / minsum, plus a brute-force 2-row
+// lookahead on grey / grey-alpha / RGBA forms where minimum-sum is weak),
+// then a custom DEFLATE encoder: length-limited Huffman (package-
 // merge), lazy matching, and a DP optimal parser (zopfli-style) on
 // minsum/brute-filtered channel data. A stock-zlib-9 fallback guards the
 // round-trip self-check.
@@ -1155,9 +1156,16 @@ function compressImage(rgba, width, height) {
     if (!bestForm || bytes < bestForm.bytes) bestForm = { form: f, built, bytes, minsumRaw: raw };
   }
   const { built } = bestForm;
-  // Filter screen: 0, minsum (reused), brute (zlib 6).
+  // Filter screen. The brute-force 2-row lookahead filter is worth its ~2 s
+  // CPU only where minimum-sum is a weak predictor: grey, grey-alpha and
+  // RGBA forms (it saves ~9.6 KB on a grey image, ~4 KB on an alpha one).
+  // For RGB and palette forms minimum-sum is close to brute force, so only
+  // filter 0 and minimum-sum are tried there. This keeps the whole set
+  // inside the 60 s wall (a run past the wall earns nothing) while keeping
+  // almost all of the brute-force gain.
+  const useBrute = built.colourType === 0 || built.colourType === 4 || built.colourType === 6;
   const fscored = [];
-  for (const fc of [0, 'minsum', 'brute']) {
+  for (const fc of useBrute ? [0, 'minsum', 'brute'] : [0, 'minsum']) {
     let raw;
     if (fc === 'brute') raw = bruteFilters(built.samples, width, height, built.bpp).raw;
     else if (fc === 'minsum') raw = bestForm.minsumRaw;

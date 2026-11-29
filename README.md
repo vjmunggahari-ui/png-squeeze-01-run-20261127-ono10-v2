@@ -16,10 +16,13 @@ competition. Reads each `1280x720` RGBA screenshot from
    by count, by luminance, greedy nearest-neighbour), grey (+grey tRNS key),
    RGB (+RGB tRNS key), grey-alpha and RGBA. Screen each form with a
    minimum-sum filter + stock zlib 6 and keep the smallest.
-2. **PNG filter, per row.** For the winning form, try filter 0 (None),
-   minimum-sum, and a brute-force 2-row lookahead (each row's filter chosen
-   by the real zlib level-4 cost of the next 32 KB). Screen with zlib 6 and
-   keep the smallest.
+2. **PNG filter, per row.** For the winning form, try filter 0 (None) and
+   minimum-sum; for grey, grey-alpha and RGBA forms also a brute-force
+   2-row lookahead (each row's filter chosen by the real zlib level-4 cost
+   of the next 32 KB). The brute force is worth its ~2 s CPU only where
+   minimum-sum is a weak predictor (it saves ~9.6 KB on a grey image);
+   RGB and palette forms use filter 0 / minimum-sum only, which keeps the
+   whole set inside the 60 s wall (a run past the wall earns nothing).
 3. **Custom DEFLATE.** Length-limited Huffman via package-merge, canonical
    codes, lazy matching (cost-based, max chain 4096), block splitting, and a
    DP optimal parser (zopfli-style, seeded with a lazy pass) on
@@ -38,13 +41,14 @@ competition. Reads each `1280x720` RGBA screenshot from
 | i003 | alpha | rgba | brute | dp | 99,965 | 106,660 | 715.6 |
 | i004 | grey | grey | brute | dp | 100,833 | 105,600 | 725.1 |
 | i005 | flat | pal-greedy | 0 | lazy | 16,376 | 16,551 | 748.5 |
-| i006 | rich | rgb | brute | dp | 171,850 | 178,601 | 715.0 |
+| i006 | rich | rgb | minsum | dp | 174,366 | 178,601 | 706.0 |
 | i007 | alpha | rgba | 0 | lazy | 60,428 | 60,889 | 706.7 |
 | i008 | grey | pal-greedy | 0 | lazy | 24,956 | 24,897 | 712.7 |
 
-**Practice score 722,099** (v1: 705,452; house fixed-paeth baseline:
+**Practice score 720,950** (v1: 705,452; house fixed-paeth baseline:
 420,399; rank-50 bar: 806,746; rank-10 bar: 826,197). Deterministic:
-two runs produce byte-identical output.
+two runs produce byte-identical output. Wall time ~49 s on a loaded VM
+(CPU ~23 s), inside the 60 s budget.
 
 ## Run
 
