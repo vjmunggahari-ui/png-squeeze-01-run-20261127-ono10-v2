@@ -1,0 +1,1 @@
+{"description":"Smallest-lossless-PNG codec for png-squeeze-01-run-20261127 (v2)","engines":{"node":">=22"},"license":"MIT","main":"main.ts","name":"png-squeeze-v2","scripts":{"start":"node main.ts"},"type":"module","version":"2.0.0"}
